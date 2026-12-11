@@ -1,14 +1,14 @@
 {
   "expo": {
-    "name": "Conductores Pack",
-    "slug": "calc-conductores",
+    "name": "Battery Strip Calculator",
+    "slug": "battery-strip-calculator",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.dabelu.conductorespack"
+      "bundleIdentifier": "com.dabelu.batterystripcalculator"
     },
     "android": {
       "adaptiveIcon": {
@@ -18,7 +18,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.dabelu.conductorespack",
+      "package": "com.dabelu.batterystripcalculator",
       "softwareKeyboardLayoutMode": "resize"
     },
     "web": {

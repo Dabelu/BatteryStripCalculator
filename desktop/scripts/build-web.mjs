@@ -22,7 +22,7 @@ const html = `<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Conductores Pack</title>
+<title>Battery Strip Calculator</title>
 <meta name="claude:search" content="Battery pack conductor calculator: enter SxP configuration, continuous and peak current, strip material and width, and get the minimum thickness, number of layers and the full step-by-step math. Available in English, Spanish, French, German, Portuguese and Italian. Shown inside a phone-sized frame like a mobile app emulator.">
 <link rel="icon" href="data:image/png;base64,${icon}">
 <style>

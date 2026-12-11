@@ -1,6 +1,6 @@
 {
-  "name": "conductores-pack",
-  "productName": "Conductores Pack",
+  "name": "battery-strip-calculator",
+  "productName": "Battery Strip Calculator",
   "version": "1.0.0",
   "description": "Battery pack conductor calculator / Calculadora de conductores para packs de baterías",
   "author": "Dabelu",
@@ -14,8 +14,8 @@
     "dist": "npm run web && electron-builder --win portable --linux AppImage --x64"
   },
   "build": {
-    "appId": "com.dabelu.conductorespack",
-    "productName": "Conductores Pack",
+    "appId": "com.dabelu.batterystripcalculator",
+    "productName": "Battery Strip Calculator",
     "directories": {
       "output": "../dist-desktop",
       "buildResources": "build"
@@ -32,7 +32,7 @@
       "signAndEditExecutable": false
     },
     "portable": {
-      "artifactName": "ConductoresPack-${version}-portable.exe"
+      "artifactName": "BatteryStripCalculator-${version}-portable.exe"
     },
     "linux": {
       "target": "AppImage",
@@ -41,7 +41,7 @@
       "synopsis": "Battery pack conductor calculator"
     },
     "appImage": {
-      "artifactName": "ConductoresPack-${version}-x86_64.AppImage"
+      "artifactName": "BatteryStripCalculator-${version}-x86_64.AppImage"
     },
     "publish": null
   },

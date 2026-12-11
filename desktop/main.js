@@ -8,7 +8,7 @@ function createWindow() {
     height: 900,
     minWidth: 360,
     minHeight: 560,
-    title: 'Conductores Pack',
+    title: 'Battery Strip Calculator',
     backgroundColor: '#F3EFE8',
     autoHideMenuBar: true,
     icon: path.join(__dirname, 'build', 'icon.png'),

@@ -1,6 +1,6 @@
 <p align="center"><img src="desktop/build/icon.png" width="96" alt=""></p>
 
-# Conductores Pack
+# Battery Strip Calculator
 
 **EN** · Battery-pack conductor calculator. Enter your pack (SxP, cells), the continuous and peak current and the strip or wire you have, and it tells you the minimum cross-section with no bottleneck — how many layers of your strip, or which AWG — with every formula shown step by step.
 
@@ -14,8 +14,8 @@ Android · iOS · Windows · Linux — English, Español, Français, Deutsch, Po
 
 | | |
 |---|---|
-| **Windows** | `ConductoresPack-x.y.z-portable.exe` — portable, no install. Not code-signed: SmartScreen will warn the first time (*More info → Run anyway*). / Portable, sin instalar. Sin firmar: SmartScreen avisará la primera vez (*Más información → Ejecutar de todas formas*). |
-| **Linux** | `ConductoresPack-x.y.z-x86_64.AppImage` — `chmod +x` and run. Without FUSE 2: `--appimage-extract-and-run`. |
+| **Windows** | `BatteryStripCalculator-x.y.z-portable.exe` — portable, no install. Not code-signed: SmartScreen will warn the first time (*More info → Run anyway*). / Portable, sin instalar. Sin firmar: SmartScreen avisará la primera vez (*Más información → Ejecutar de todas formas*). |
+| **Linux** | `BatteryStripCalculator-x.y.z-x86_64.AppImage` — `chmod +x` and run. Without FUSE 2: `--appimage-extract-and-run`. |
 | **Android / iOS** | Run it with Expo Go (see *Development*) or build your own install with EAS. / Con Expo Go (ver *Desarrollo*) o compilando con EAS. |
 
 ## What it calculates / Qué calcula

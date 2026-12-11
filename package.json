@@ -1,5 +1,5 @@
 {
-  "name": "calc-conductores",
+  "name": "battery-strip-calculator",
   "version": "1.0.0",
   "main": "index.ts",
   "dependencies": {
