@@ -31,6 +31,6 @@
   "description": "Battery pack conductor calculator: minimum strip/wire cross-section with step-by-step math",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Dabelu/conductores-pack.git"
+    "url": "https://github.com/Dabelu/BatteryStripCalculator.git"
   }
 }

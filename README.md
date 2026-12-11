@@ -10,7 +10,7 @@ Android · iOS · Windows · Linux — English, Español, Français, Deutsch, Po
 
 ## Download / Descarga
 
-[**Releases**](https://github.com/Dabelu/conductores-pack/releases/latest)
+[**Releases**](https://github.com/Dabelu/BatteryStripCalculator/releases/latest)
 
 | | |
 |---|---|
@@ -54,7 +54,7 @@ npm run dist            # web export + Windows portable .exe + Linux AppImage �
 npm run web && npm start   # run without packaging
 ```
 
-The `.exe` icon and version info are written by `desktop/scripts/after-pack.cjs` with `resedit` (pure JS), so the Windows build also works from Linux without wine. Pushing a `vX.Y.Z` tag builds both and publishes the release (`.github/workflows/release.yml`).
+The `.exe` icon and version info are written by `desktop/scripts/after-pack.cjs` with `resedit` (pure JS), so the Windows build also works from Linux without wine. Pushing a `vX.Y.Z` tag, or publishing a release on GitHub, builds both and attaches them to the release (`.github/workflows/release.yml`).
 
 Mobile installers with EAS: `npx eas-cli@latest build -p android --profile preview` (APK) / `-p ios` (needs an Apple Developer account).
 

@@ -1,13 +1,15 @@
 name: Release
 
-# Al subir una etiqueta vX.Y.Z se compilan el .exe portable (Windows) y el
+# Al subir una etiqueta vX.Y.Z (o publicar una release) se compilan el .exe portable (Windows) y el
 # AppImage (Linux) y se adjuntan a la release de GitHub.
-# Pushing a vX.Y.Z tag builds the Windows portable .exe and the Linux AppImage
+# Pushing a vX.Y.Z tag (or publishing a release) builds the Windows portable .exe and the Linux AppImage
 # and attaches them to the GitHub release.
 
 on:
   push:
     tags: ['v*']
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
