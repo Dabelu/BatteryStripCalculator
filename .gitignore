@@ -39,3 +39,10 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# builds de escritorio / desktop builds
+/dist-web
+/dist-desktop
+/desktop/node_modules
+/desktop/app
+.claude/

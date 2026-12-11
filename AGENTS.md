@@ -23,11 +23,11 @@ npx expo install --fix      # fix incompatible package versions
 
 Run lint and typecheck before declaring any task done.
 
-## Navigation & Routing
+## Project notes
 
-- Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.
-- Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
-- Docs: https://docs.expo.dev/router/introduction.md
+- Single-screen app, no router. Calculation engine in `src/calc/`, all user-facing text in `src/i18n/` (keep every language in sync with `en.ts`).
+- Run `npm test` and `npm run typecheck` before declaring a task done.
+- Desktop builds live in `desktop/` (Electron); see README.
 
 ## Building with EAS
 

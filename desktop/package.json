@@ -1,0 +1,53 @@
+{
+  "name": "conductores-pack",
+  "productName": "Conductores Pack",
+  "version": "1.0.0",
+  "description": "Battery pack conductor calculator / Calculadora de conductores para packs de baterías",
+  "author": "Dabelu",
+  "license": "MIT",
+  "main": "main.js",
+  "scripts": {
+    "web": "node scripts/build-web.mjs",
+    "start": "electron .",
+    "dist:win": "electron-builder --win portable --x64",
+    "dist:linux": "electron-builder --linux AppImage --x64",
+    "dist": "npm run web && electron-builder --win portable --linux AppImage --x64"
+  },
+  "build": {
+    "appId": "com.dabelu.conductorespack",
+    "productName": "Conductores Pack",
+    "directories": {
+      "output": "../dist-desktop",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "app/**",
+      "build/icon.png"
+    ],
+    "afterPack": "scripts/after-pack.cjs",
+    "win": {
+      "target": "portable",
+      "icon": "build/icon.ico",
+      "signAndEditExecutable": false
+    },
+    "portable": {
+      "artifactName": "ConductoresPack-${version}-portable.exe"
+    },
+    "linux": {
+      "target": "AppImage",
+      "icon": "build/icon.png",
+      "category": "Science",
+      "synopsis": "Battery pack conductor calculator"
+    },
+    "appImage": {
+      "artifactName": "ConductoresPack-${version}-x86_64.AppImage"
+    },
+    "publish": null
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
+    "resedit": "^3.1.1"
+  }
+}
