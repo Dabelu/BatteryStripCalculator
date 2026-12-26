@@ -2,9 +2,9 @@
 
 # Battery Strip Calculator
 
-**EN** · Battery-pack conductor calculator. Enter your pack (SxP, cells), the continuous and peak current and the strip or wire you have, and it tells you the minimum cross-section with no bottleneck — how many layers of your strip, or which AWG — with every formula shown step by step.
+**EN** · Battery-pack conductor calculator. Enter your pack (SxP, cells), the continuous and peak current and the strip or wire you have, and it tells you the minimum cross-section with no bottleneck — how many layers of your strip, or which AWG — with every formula shown step by step. Since 1.1 it also includes a database of tabless cells and tells you how many weld pairs each cell needs, and where, so the welds are not the bottleneck.
 
-**ES** · Calculadora de conductores para packs de baterías. Metes el pack (SxP, celdas), la corriente continua y de pico y la tira o cable que tienes, y te dice la sección mínima sin cuellos de botella — cuántas capas de tu tira o qué AWG — con toda la matemática desglosada.
+**ES** · Calculadora de conductores para packs de baterías. Metes el pack (SxP, celdas), la corriente continua y de pico y la tira o cable que tienes, y te dice la sección mínima sin cuellos de botella — cuántas capas de tu tira o qué AWG — con toda la matemática desglosada. Desde la 1.1 incluye además una base de datos de celdas tabless y te dice cuántos pares de puntos necesita cada celda, y dónde, para que las soldaduras no sean el cuello de botella.
 
 Android · iOS · Windows · Linux — English, Español, Français, Deutsch, Português, Italiano.
 
@@ -33,7 +33,36 @@ Resistivity is temperature-corrected, `ρ(T) = ρ₂₀·(1 + α·(T − 20))`. 
 
 With that minimum it recommends a number of layers of your strip (or AWG / mm² for wire) and checks the result: resistance, % of the cells' resistance, voltage drop, losses, equilibrium and end-of-peak temperatures, current density.
 
-**Limitations / Limitaciones:** weld contact resistance is not included; cell resistance is nominal (higher when cold or near empty); `h` is the biggest uncertainty (≈6 closed pack, ≈12 open air, 30+ with airflow). This is an engineering estimate, not a safety certification.
+### Tabless cells / Celdas tabless
+
+The *Cells* tab lists 25 tabless (full-tab) lithium-ion cells — 18650, 21700 and 46xx — from Ampace, EVE, Tenpower, Reliance, BAK, Highstar, Samsung SDI, Amprius and Tesla, with capacity, AC and DC resistance, currents, weight, size and a link to every source. Data compiled in December 2026 (`src/calc/cells.ts`):
+
+- anything a source does not publish stays empty. The exceptions are voltage (3.6 V if not given) and size (the format's nominal size, shown with ≈);
+- the current a cell can hold **without** a temperature cut-off and the higher **temperature-limited** figure are kept apart, because makers mix them;
+- cells we could not confirm as tabless are left out (Molicel P45B / P50B, Great Power 50Q / 60Q, Linkdata 50T / 60P / 65P, Lishen 50PT, Tenpower 50SG).
+
+Corrections with a datasheet are welcome: open an issue or a pull request.
+
+### Welds / Soldaduras
+
+The *Welds* tab finds the fewest pairs of spots per terminal that keep both welds under a set share of the cell's own resistance (5 % by default):
+
+- **Resistance of a terminal with `n` pairs:** `R(n) = R₁·n^(−b)`, fitted to [4-wire tests on Ampace JP40 cells](https://forum.esk8.news/t/the-unofficial-spot-weld-resistance-testing-and-discussion-thread/91305) by SternWake (August 2026). The added resistance he measured per cell is split evenly between the two terminals:
+
+  | first layer on the cell | 1 pair | 2 | 3 | 4 | fit |
+  |---|---|---|---|---|---|
+  | copper 0.20 mm + stainless 0.10 mm | 0.19 mΩ | 0.14 | 0.075 | 0.06 | `0.19·n^−0.84` |
+  | bare copper 0.15 mm | 0.375 | 0.30 | 0.215 | 0.18 | `0.375·n^−0.52` |
+  | nickel 0.15 mm | 1.415 | 1.165 | 0.99 | 0.825 | `1.42·n^−0.39` |
+
+- **Other thicknesses and materials:** `R₁ ∝ (ρ/t)^0.75`.
+- **Position:** a finite-difference model of two sheets (0.3 mm steel can bottom and the strip) joined only at the spots. If the factory laser weld is near the rim, bunching the spots in the centre adds about 0.07 mΩ at the negative and 0.04 mΩ at the positive.
+- **Hot spot:** `ΔT ≈ V² / (8·L·T)`, with `L = 2.44·10⁻⁸ V²/K²`.
+- You can enter the resistance of your own weld to replace the reference.
+
+These are one hobbyist's measurements with a 1 kHz meter. They are good enough to size a pack, not to certify one: measure your own welds.
+
+**Limitations / Limitaciones:** weld resistance is not part of the strip sizing (see *Welds*); cell resistance is nominal (higher when cold or near empty); `h` is the biggest uncertainty (≈6 closed pack, ≈12 open air, 30+ with airflow). This is an engineering estimate, not a safety certification.
 
 ## Development / Desarrollo
 
@@ -65,13 +94,15 @@ One file per language in `src/i18n/`. `en.ts` is the reference type: if another 
 ### Layout
 
 ```
-App.tsx                 UI (Inputs / Result / Math) and language selector
+App.tsx                 UI (Cells / Inputs / Result / Welds / Math) and language selector
 src/calc/engine.ts      Calculation engine and step-by-step breakdown
 src/calc/materials.ts   Materials, cell formats, AWG table
 src/calc/format.ts      Number formatting (locale decimal separator)
 src/i18n/               Dictionaries (es, en, fr, de, pt, it)
-src/ui/                 Controls and theme
-tests/engine.test.ts    Tests
+src/ui/                 Cells and Welds screens, controls and theme
+src/calc/cells.ts       Tabless cell database and sources
+src/calc/weld.ts        Weld resistance, pairs per terminal and spot layout
+tests/                  Tests
 desktop/                Electron wrapper, self-contained web build, packaging config
 ```
 

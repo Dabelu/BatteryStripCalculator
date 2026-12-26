@@ -23,7 +23,7 @@ const html = `<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Battery Strip Calculator</title>
-<meta name="claude:search" content="Battery pack conductor calculator: enter SxP configuration, continuous and peak current, strip material and width, and get the minimum thickness, number of layers and the full step-by-step math. Available in English, Spanish, French, German, Portuguese and Italian. Shown inside a phone-sized frame like a mobile app emulator.">
+<meta name="claude:search" content="Battery pack conductor and spot-weld calculator. Pick a tabless 18650, 21700 or 46xx cell from a database with sources, enter the SxP pack and its current, and get the strip thickness and layers, how many weld pairs each terminal needs and where to put them, with the step-by-step math. In English, Spanish, French, German, Portuguese and Italian, inside a phone-sized frame.">
 <link rel="icon" href="data:image/png;base64,${icon}">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#e6e0d6,#15130f)}

@@ -6,9 +6,13 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { compute, ConductorKind, DEFAULTS, Inputs, Result } from './src/calc/engine';
 import { CELL_FORMATS, COOLING_PRESETS, MATERIALS, MatId, materialById } from './src/calc/materials';
 import { num, parseNum, setDecimal } from './src/calc/format';
+import { Cell, cellById, CellFormat, cellIR, WeldMark } from './src/calc/cells';
+import { computeWeld, Placement, WELD_DEFAULTS, WeldResult } from './src/calc/weld';
 import { DICTS, Dict, Lang, LANGS, detectLang, saveLang } from './src/i18n';
 import { C, MONO } from './src/ui/theme';
 import { Chips, Collapsible, Field, MathBlock, Row, Section, Toggle } from './src/ui/controls';
+import { cellLoadWarning, CellsView } from './src/ui/CellsView';
+import { WeldView } from './src/ui/WeldView';
 
 // ───────────── Estado del formulario (texto, para admitir “0,” mientras se escribe) ─────────────
 
@@ -45,13 +49,20 @@ type Form = {
   TmaxCont: string;
   TmaxPeak: string;
   pct: string;
+  // Celda elegida de la base de datos y soldaduras
+  cellId: string | null;
+  wMark: WeldMark;
+  wPlace: Placement;
+  wPct: string;
+  wR1: string;
 };
 
-type NumKey = { [K in keyof Form]: Form[K] extends string ? (K extends 'cellFmt' | 'cooling' | 'kind' | 'matId' | 'auxMatId' | 'thermalMode' ? never : K) : never }[keyof Form];
+type NumKey = { [K in keyof Form]: Form[K] extends string ? (K extends 'cellFmt' | 'cooling' | 'kind' | 'matId' | 'auxMatId' | 'thermalMode' | 'wMark' | 'wPlace' ? never : K) : never }[keyof Form];
 
 const NUM_KEYS: NumKey[] = [
   'S', 'P', 'cellIR', 'cellV', 'cellDiam', 'gap', 'extraLen', 'pathOverride', 'Icont', 'Ipeak', 'tPeak',
   'width', 'nParallel', 'auxT', 'stockT', 'h', 'segLen', 'Tcell', 'Ta', 'TmaxCont', 'TmaxPeak', 'pct',
+  'wPct', 'wR1',
 ];
 
 const s = (v: number) => String(v);
@@ -86,7 +97,15 @@ const INITIAL: Form = {
   TmaxCont: s(DEFAULTS.TmaxCont),
   TmaxPeak: s(DEFAULTS.TmaxPeak),
   pct: s(DEFAULTS.bottleneckPct),
+  cellId: null,
+  wMark: WELD_DEFAULTS.mark,
+  wPlace: WELD_DEFAULTS.placement,
+  wPct: s(WELD_DEFAULTS.pct),
+  wR1: '',
 };
+
+const weldFormat = (fmt: CellFmt): CellFormat | null =>
+  fmt === '18650' || fmt === '21700' ? fmt : fmt === '4680' ? '46xx' : null;
 
 /** Cambia el separador decimal de todos los campos numéricos. */
 function localizeForm(f: Form, sep: string): Form {
@@ -143,7 +162,8 @@ function toInputs(f: Form): { inp: Inputs; bad: Set<NumKey> } {
 
 // ───────────── App ─────────────
 
-type Tab = 'in' | 'res' | 'math';
+type Tab = 'cells' | 'in' | 'res' | 'weld' | 'math';
+const TABS: Tab[] = ['cells', 'in', 'res', 'weld', 'math'];
 type SetF = <K extends keyof Form>(k: K) => (v: Form[K]) => void;
 
 export default function App() {
@@ -163,12 +183,37 @@ export default function App() {
 
   const set: SetF = (k) => (v) => setF((p) => ({ ...p, [k]: v }));
 
-  const { res, bad } = useMemo(() => {
+  const { res, weld, weldLimit, bad } = useMemo(() => {
     setDecimal(d.decimal);
     const { inp, bad } = toInputs(f);
-    if (bad.size) return { res: null as Result | null, bad };
-    return { res: compute(inp, d), bad };
+    const p = parseNum(f.wPct);
+    const weldLimit = p > 0 ? p : WELD_DEFAULTS.pct;
+    if (bad.size) return { res: null as Result | null, weld: null as WeldResult | null, weldLimit, bad };
+    const R1 = optional(f.wR1);
+    const weld = computeWeld(
+      inp,
+      { pct: weldLimit, placement: f.wPlace, mark: f.wMark, fmt: weldFormat(f.cellFmt), R1meas_mOhm: R1 !== null && R1 > 0 ? R1 : null },
+      d,
+    );
+    return { res: compute(inp, d), weld, weldLimit, bad };
   }, [f, d]);
+
+  const cell = cellById(f.cellId);
+  const Icell = parseNum(f.Icont) / Math.round(parseNum(f.P));
+  const loadWarning = cellLoadWarning(cell, Icell, d);
+
+  const applyCell = (c: Cell) => {
+    setF((p) => ({
+      ...p,
+      cellId: c.id,
+      cellFmt: c.fmt === '46xx' ? '4680' : c.fmt,
+      cellDiam: num(c.d, 6),
+      cellIR: num(cellIR(c).value, 6),
+      cellV: num(c.V, 6),
+      wMark: c.mark,
+    }));
+    goto('in');
+  };
 
   const badList = [...bad].map((k) => d.app.fields[k] ?? k);
   const errors = badList.length ? [d.app.check(badList.join(', '))] : (res?.errors ?? []);
@@ -203,9 +248,11 @@ export default function App() {
           </View>
           <Text style={st.title}>{d.app.title}</Text>
           <View style={st.tabs}>
-            {(['in', 'res', 'math'] as Tab[]).map((id) => (
+            {TABS.map((id) => (
               <Pressable key={id} onPress={() => goto(id)} style={[st.tab, tab === id && st.tabOn]}>
-                <Text style={[st.tabText, tab === id && st.tabTextOn]}>{d.app.tabs[id]}</Text>
+                <Text style={[st.tabText, tab === id && st.tabTextOn]} numberOfLines={1} adjustsFontSizeToFit>
+                  {d.app.tabs[id]}
+                </Text>
               </Pressable>
             ))}
           </View>
@@ -218,11 +265,46 @@ export default function App() {
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"
           >
-            {tab === 'in' && <InputsView f={f} set={set} bad={bad} d={d} />}
-            {tab === 'res' && <ResultView res={res} errors={errors} f={f} d={d} />}
-            {tab === 'math' && <MathView res={res} errors={errors} f={f} d={d} />}
+            {tab === 'cells' && <CellsView selected={f.cellId} onUse={applyCell} d={d} />}
+            {tab === 'in' && (
+              <InputsView f={f} set={set} bad={bad} d={d} cell={cell} loadWarning={loadWarning} onPickCell={() => goto('cells')} />
+            )}
+            {tab === 'res' && <ResultView res={res} errors={errors} f={f} d={d} loadWarning={loadWarning} />}
+            {tab === 'weld' &&
+              (f.kind !== 'strip' ? (
+                <Section title={d.app.tabs.weld}>
+                  <Text style={st.note}>{d.weld.wireOnly}</Text>
+                </Section>
+              ) : errors.length || !res || !weld ? (
+                <Errors errors={errors.length ? errors : [d.app.noResult]} />
+              ) : (
+                <WeldView
+                  weld={weld}
+                  res={res}
+                  S={Math.round(parseNum(f.S))}
+                  P={Math.round(parseNum(f.P))}
+                  D={parseNum(f.cellDiam)}
+                  width={parseNum(f.width)}
+                  matId={f.matId}
+                  is46={weldFormat(f.cellFmt) === '46xx'}
+                  mark={f.wMark}
+                  setMark={set('wMark')}
+                  placement={f.wPlace}
+                  setPlacement={set('wPlace')}
+                  limit={weldLimit}
+                  pct={f.wPct}
+                  setPct={set('wPct')}
+                  pctBad={!(parseNum(f.wPct) > 0)}
+                  R1={f.wR1}
+                  setR1={set('wR1')}
+                  R1Bad={f.wR1.trim() !== '' && !(parseNum(f.wR1) > 0)}
+                  d={d}
+                />
+              ))}
+            {tab === 'math' && <MathView res={res} weld={weld} errors={errors} f={f} d={d} />}
           </ScrollView>
-          <SummaryBar res={res} errors={errors} onPress={() => goto(tab === 'res' ? 'math' : 'res')} tab={tab} d={d} />
+          <SummaryBar res={res} errors={errors} onPress={() => goto(tab === 'res' && f.kind === 'strip' ? 'weld' : tab === 'res' || tab === 'weld' ? 'math' : 'res')}
+            weldNext={f.kind === 'strip'} tab={tab} d={d} />
         </KeyboardAvoidingView>
       </SafeAreaView>
     </SafeAreaProvider>
@@ -231,7 +313,23 @@ export default function App() {
 
 // ───────────── Entradas ─────────────
 
-function InputsView({ f, set, bad, d }: { f: Form; set: SetF; bad: Set<NumKey>; d: Dict }) {
+function InputsView({
+  f,
+  set,
+  bad,
+  d,
+  cell,
+  loadWarning,
+  onPickCell,
+}: {
+  f: Form;
+  set: SetF;
+  bad: Set<NumKey>;
+  d: Dict;
+  cell: Cell | null;
+  loadWarning: string | null;
+  onPickCell: () => void;
+}) {
   const a = d.app;
   const strip = f.kind === 'strip';
   const welded = f.thermalMode === 'welded';
@@ -243,6 +341,13 @@ function InputsView({ f, set, bad, d }: { f: Form; set: SetF; bad: Set<NumKey>; 
   return (
     <View style={{ gap: 12 }}>
       <Section title={a.pack} hint={a.packHint}>
+        <Pressable onPress={onPickCell} style={st.pick} accessibilityRole="button">
+          <View style={{ flex: 1 }}>
+            <Text style={st.pickLabel}>{d.cells.packCell}</Text>
+            <Text style={st.pickVal}>{cell ? `${cell.brand} ${cell.model} · ${num(cell.cap_mAh / 1000)} Ah` : d.cells.choose}</Text>
+          </View>
+          <Text style={st.sumGo}>{cell ? d.cells.change : '→'}</Text>
+        </Pressable>
         <Row>
           <Field label={a.series} value={f.S} onChange={set('S')} invalid={bad.has('S')} />
           <Field label={a.parallel} value={f.P} onChange={set('P')} invalid={bad.has('P')} />
@@ -253,6 +358,8 @@ function InputsView({ f, set, bad, d }: { f: Form; set: SetF; bad: Set<NumKey>; 
           value={f.cellFmt}
           onChange={(v) => {
             set('cellFmt')(v);
+            set('cellId')(null);
+            set('wMark')('unknown');
             const cf = CELL_FORMATS.find((c) => c.id === v);
             if (cf) set('cellDiam')(num(cf.d, 6));
           }}
@@ -282,6 +389,7 @@ function InputsView({ f, set, bad, d }: { f: Form; set: SetF; bad: Set<NumKey>; 
           <Field label={a.peak} unit="A" value={f.Ipeak} onChange={set('Ipeak')} invalid={bad.has('Ipeak')} />
           <Field label={a.peakDur} unit="s" value={f.tPeak} onChange={set('tPeak')} invalid={bad.has('tPeak')} />
         </Row>
+        {loadWarning ? <Text style={[st.note, { color: C.warn }]}>{loadWarning}</Text> : null}
       </Section>
 
       <Section title={a.conductor}>
@@ -418,7 +526,19 @@ function Errors({ errors }: { errors: string[] }) {
   );
 }
 
-function ResultView({ res, errors, f, d }: { res: Result | null; errors: string[]; f: Form; d: Dict }) {
+function ResultView({
+  res,
+  errors,
+  f,
+  d,
+  loadWarning,
+}: {
+  res: Result | null;
+  errors: string[];
+  f: Form;
+  d: Dict;
+  loadWarning: string | null;
+}) {
   const a = d.app;
   if (errors.length || !res || !res.final) return <Errors errors={errors.length ? errors : [a.noResult]} />;
   const fin = res.final;
@@ -429,6 +549,7 @@ function ResultView({ res, errors, f, d }: { res: Result | null; errors: string[
   const unitX = strip ? 'mm' : 'mm Ø';
   const stock = num(parseNum(f.stockT));
   const areaReq = (Math.PI * res.xReq ** 2) / 4 * 1e6;
+  const warnings = loadWarning ? [loadWarning, ...res.warnings] : res.warnings;
 
   return (
     <View style={{ gap: 12 }}>
@@ -514,9 +635,9 @@ function ResultView({ res, errors, f, d }: { res: Result | null; errors: string[
         </Section>
       ) : null}
 
-      {res.warnings.length ? (
+      {warnings.length ? (
         <View style={[st.box, { backgroundColor: C.warnSoft, borderColor: C.warn }]}>
-          {res.warnings.map((w, i) => (
+          {warnings.map((w, i) => (
             <Text key={i} style={{ color: C.warn, lineHeight: 19 }}>
               • {w}
             </Text>
@@ -544,7 +665,19 @@ function Metric({ label, value, sub, tone }: { label: string; value: string; sub
 
 // ───────────── Matemática ─────────────
 
-function MathView({ res, errors, f, d }: { res: Result | null; errors: string[]; f: Form; d: Dict }) {
+function MathView({
+  res,
+  weld,
+  errors,
+  f,
+  d,
+}: {
+  res: Result | null;
+  weld: WeldResult | null;
+  errors: string[];
+  f: Form;
+  d: Dict;
+}) {
   const a = d.app;
   if (errors.length || !res) return <Errors errors={errors.length ? errors : [a.noResult]} />;
   const unitX = f.kind === 'strip' ? 'mm' : 'mm Ø';
@@ -570,6 +703,11 @@ function MathView({ res, errors, f, d }: { res: Result | null; errors: string[];
       {res.perCell ? (
         <Collapsible title={a.perCellMath} badge={{ text: `${num(res.perCell.xReq * 1000, 3)} mm`, tone: 'muted' }}>
           <MathBlock steps={res.perCell.steps} />
+        </Collapsible>
+      ) : null}
+      {weld ? (
+        <Collapsible title={d.weld.bWelds} badge={{ text: `${num(weld.pct)} %`, tone: weld.ok ? 'ok' : 'copper' }}>
+          <MathBlock steps={weld.steps} />
         </Collapsible>
       ) : null}
       {res.final ? (
@@ -600,12 +738,14 @@ function SummaryBar({
   res,
   errors,
   onPress,
+  weldNext,
   tab,
   d,
 }: {
   res: Result | null;
   errors: string[];
   onPress: () => void;
+  weldNext: boolean;
   tab: Tab;
   d: Dict;
 }) {
@@ -620,7 +760,7 @@ function SummaryBar({
             {okRes ? res!.final!.description : errors[0] ?? a.noResult}
           </Text>
         </View>
-        <Text style={st.sumGo}>{tab === 'res' ? a.goMath : tab === 'math' ? a.goSummary : a.goView}</Text>
+        <Text style={st.sumGo}>{tab === 'res' && weldNext ? a.goWeld : tab === 'res' || tab === 'weld' ? a.goMath : tab === 'math' ? a.goSummary : a.goView}</Text>
       </Pressable>
     </SafeAreaView>
   );
@@ -639,7 +779,20 @@ const st = StyleSheet.create({
   tabs: { flexDirection: 'row', backgroundColor: '#E8E2D8', borderRadius: 10, padding: 3, marginTop: 12 },
   tab: { flex: 1, paddingVertical: 8, borderRadius: 8, alignItems: 'center' },
   tabOn: { backgroundColor: C.card },
-  tabText: { fontSize: 13.5, fontWeight: '700', color: C.muted },
+  pick: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderWidth: 1,
+    borderColor: C.copper,
+    borderRadius: 10,
+    backgroundColor: C.copperSoft,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+  },
+  pickLabel: { fontSize: 11.5, color: C.copper, fontWeight: '700' },
+  pickVal: { fontSize: 15, color: C.ink, fontWeight: '800', marginTop: 1 },
+  tabText: { fontSize: 12.5, fontWeight: '700', color: C.muted },
   tabTextOn: { color: C.ink },
   body: { padding: 16, paddingTop: 4, paddingBottom: 32 },
   note: { fontSize: 12.5, color: C.muted, lineHeight: 18, fontWeight: '400' },
