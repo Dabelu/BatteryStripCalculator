@@ -27,7 +27,7 @@
     "typecheck": "tsc --noEmit"
   },
   "private": true,
-  "license": "MIT",
+  "license": "UNLICENSED",
   "description": "Battery pack conductor calculator: minimum strip/wire cross-section with step-by-step math",
   "repository": {
     "type": "git",

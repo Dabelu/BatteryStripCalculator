@@ -108,4 +108,4 @@ desktop/                Electron wrapper, self-contained web build, packaging co
 
 ## License
 
-[MIT](LICENSE) © 2026 Dabelu
+© 2026 Dabelu. [All rights reserved](LICENSE). You may download the app and use it for free for personal use.
