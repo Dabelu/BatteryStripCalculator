@@ -4,7 +4,7 @@
   "version": "1.1.0",
   "description": "Battery pack conductor calculator / Calculadora de conductores para packs de baterías",
   "author": "Dabelu",
-  "license": "MIT",
+  "license": "UNLICENSED",
   "main": "main.js",
   "scripts": {
     "web": "node scripts/build-web.mjs",
